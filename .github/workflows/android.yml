@@ -1,4 +1,4 @@
-name: Build and sign DarsYar release APK
+name: Build installable DarsYar APK
 
 on:
   workflow_dispatch:
@@ -33,34 +33,29 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Restore private signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: Create temporary debug signing key
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret: KEYSTORE_BASE64"; exit 1; }
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/my-upload-key.jks"
-          test -s "$GITHUB_WORKSPACE/my-upload-key.jks"
+          keytool -genkeypair -v \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build signed release APK
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-        run: |
-          test -n "$STORE_PASSWORD" || { echo "Missing GitHub Actions secret: STORE_PASSWORD"; exit 1; }
-          gradle --no-daemon :app:assembleRelease --stacktrace
+      - name: Build installable debug APK
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
 
       - name: Verify APK signature
         run: |
-          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
-          test -n "$APK" || { echo "Release APK not found"; exit 1; }
+          APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$APK" || { echo "Debug APK not found"; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -n 1)
           "$APKSIGNER" verify --verbose "$APK"
 
-      - name: Upload signed APK
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: YarDars-signed-release-APK
-          path: app/build/outputs/apk/release/*.apk
+          name: YarDars-installable-debug-APK
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
