@@ -1,0 +1,6 @@
+{
+  "name": "درس‌یار",
+  "description": "اپلیکیشن آموزشی فارسی و راست‌چین برای پایه‌های اول تا دوازدهم شامل کتاب‌های درسی، نمونه سوال امتحانی، آزمون چهارگزینه‌ای، گام‌به‌گام، برنامه‌ریزی درسی و معلم هوش مصنوعی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
